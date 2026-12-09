@@ -3491,6 +3491,19 @@ body.mtd-dragging, body.mtd-dragging * { cursor:grabbing !important; user-select
 @media (max-width: 899px) {
 #offhire-wrap .oh-ic, #offhire-wrap .oh-bi { display: none; }
 }
+
+/* ---------- Home: notes watermark (background only, never interactive) ---------- */
+#tab-home { position: relative; }
+#tab-home > .home-layout { position: relative; }
+.hnw { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.hnw.hidden { display: none; }
+.hnw-in { position: sticky; top: 70px; padding: 0 28px; max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); overflow: hidden; color: var(--ink); opacity: .07; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+@media (min-width: 900px) { .hnw-in { padding-left: 300px; padding-right: 40px; } }
+.hnw-h { font: 800 13px/1 'Space Grotesk', sans-serif; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 14px; }
+.hnw-i { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font: 800 clamp(20px, 3.4vw, 34px)/1.25 'Space Grotesk', sans-serif; letter-spacing: -.3px; }
+.hnw-i span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hnw-i span:last-child { flex: none; font: 700 12px/1 'Manrope', sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+@media print { .hnw { display: none; } }
 </style>
 </head>
 <body>
@@ -3627,6 +3640,7 @@ body.mtd-dragging, body.mtd-dragging * { cursor:grabbing !important; user-select
 
     <main id="main-content" data-tab="home">
         <div id="tab-home" class="view-section">
+            <div class="hnw hidden" id="home-notes-wm" aria-hidden="true"></div>
             <div class="home-layout">
                 <aside class="home-sidebar">
                     <div class="side-nav">
@@ -14246,7 +14260,7 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
     function showGate(on) { $('notes-auth-gate').classList.toggle('hidden', !on); $('notes-app').classList.toggle('hidden', on); }
     function onUser(user) {
         if (unsub) { unsub(); unsub = null; }
-        if (!user) { uid = null; NOTES = []; showGate(true); return; }
+        if (!user) { uid = null; NOTES = []; showGate(true); wm(); return; }
         uid = user.uid; showGate(false);
         $('notes-user-name').textContent = user.displayName || user.email || 'Signed in';
         var ph = $('notes-user-photo'); ph.src = user.photoURL || ''; ph.style.visibility = user.photoURL ? 'visible' : 'hidden';
@@ -14275,8 +14289,19 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
         var lines = text.split('\n');
         return { head: (lines[0] || '').trim() || 'Untitled', body: lines.slice(1).join('\n').trim() };
     }
+    /* ---------- home watermark: shows the saved notes list faintly behind the Home screen ---------- */
+    function wm() {
+        var el = $('home-notes-wm'); if (!el) return;
+        var list = NOTES.slice().sort(function (a, b) { return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0); }).slice(0, 14);
+        if (!uid || !list.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+        el.innerHTML = '<div class="hnw-in"><div class="hnw-h">Notes</div>' + list.map(function (n) {
+            return '<div class="hnw-i"><span>' + esc(split(n).head) + '</span><span>' + fmtDate(n.updatedAt || n.createdAt) + '</span></div>';
+        }).join('') + '</div>';
+        el.classList.remove('hidden');
+    }
     function render() {
         if (!$('notes-list')) return;
+        wm();
         var list = visible();
         $('notes-count').textContent = NOTES.length ? (query ? list.length + ' of ' + NOTES.length : NOTES.length) + (NOTES.length === 1 ? ' note' : ' notes') : '';
         if (!list.length) {
