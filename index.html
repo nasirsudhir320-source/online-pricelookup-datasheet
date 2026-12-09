@@ -3495,12 +3495,12 @@ body.mtd-dragging, body.mtd-dragging * { cursor:grabbing !important; user-select
 /* ---------- Home: notes watermark (background only, never interactive) ---------- */
 #tab-home { position: relative; }
 #tab-home > .home-layout { position: relative; }
-.hnw { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.hnw { position: absolute; inset: 0; z-index: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .hnw.hidden { display: none; }
-.hnw-in { position: sticky; top: 70px; padding: 0 28px; max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); overflow: hidden; color: var(--ink); opacity: .11; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.hnw-in { position: sticky; bottom: 64px; flex: none; padding: 0 28px; max-height: 300px; overflow: hidden; color: var(--ink); opacity: .11;  }
 @media (min-width: 900px) { .hnw-in { padding-left: 300px; padding-right: 40px; } }
 .hnw-h { font: 800 13px/1 'Space Grotesk', sans-serif; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 14px; }
-.hnw-i { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font: 800 clamp(20px, 3.4vw, 34px)/1.25 'Space Grotesk', sans-serif; letter-spacing: -.3px; }
+.hnw-i { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font: 800 clamp(18px, 2.6vw, 28px)/1.3 'Space Grotesk', sans-serif; letter-spacing: -.3px; }
 .hnw-i span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hnw-i span:last-child { flex: none; font: 700 12px/1 'Manrope', sans-serif; letter-spacing: 1px; text-transform: uppercase; }
 @media print { .hnw { display: none; } }
@@ -14293,7 +14293,7 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
     /* ---------- home watermark: shows the saved notes list faintly behind the Home screen ---------- */
     function wm() {
         var el = $('home-notes-wm'); if (!el) return;
-        var list = NOTES.slice().sort(function (a, b) { return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0); }).slice(0, 14);
+        var list = NOTES.slice().sort(function (a, b) { return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0); }).slice(0, 8);
         if (!(uid || lastUid) || !list.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
         el.innerHTML = '<div class="hnw-in"><div class="hnw-h">Notes</div>' + list.map(function (n) {
             return '<div class="hnw-i"><span>' + esc(split(n).head) + '</span><span>' + fmtDate(n.updatedAt || n.createdAt) + '</span></div>';
