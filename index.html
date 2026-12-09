@@ -3213,6 +3213,17 @@ main[data-tab="notes"] .app-footer { display: none; }
 .nt-colors { display:flex; gap:10px; margin-top:4px; }
 .nt-dot { width:30px; height:30px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1.5px rgba(0,0,0,.14); cursor:pointer; }
 .nt-dot.on { box-shadow:0 0 0 2.5px #2f7bff; }
+.nt-co { position:relative; }
+.nt-co-drop { display:none; position:absolute; left:0; right:0; top:100%; margin-top:4px; z-index:20; max-height:210px; overflow-y:auto; background:#fff; border:1.5px solid #dfe7f5; border-radius:12px; box-shadow:0 14px 30px -12px rgba(20,40,100,.35); }
+.nt-co-drop.show { display:block; }
+.nt-co-drop div { padding:11px 14px; font-size:14px; font-weight:600; color:#27324d; cursor:pointer; border-bottom:1px solid #eef2fa; }
+.nt-co-drop div:last-child { border-bottom:none; }
+.nt-co-drop div:hover, .nt-co-drop div.act { background:#eaf2ff; }
+.nt-row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.nt-row2 > div { min-width:0; }
+.nt-more { margin-top:14px; }
+.nt-more > summary { cursor:pointer; font-size:12.5px; font-weight:800; color:#2f7bff; padding:4px 0; }
+@media (max-width:420px) { .nt-row2 { grid-template-columns:1fr; gap:0; } }
 .nt-sheet-foot { display:flex; gap:10px; margin-top:18px; }
 .nt-btn { flex:1; height:48px; border:0; border-radius:14px; font-weight:800; font-size:15px; font-family:inherit; cursor:pointer; }
 .nt-btn.ghost { background:#eef4ff; color:#2f7bff; }
@@ -14251,9 +14262,9 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
 <script id="notes-js">
 /* ---------- NOTES: compact list, synced to the signed-in Google account (Firestore users/{uid}/notes) ---------- */
 (function () {
-    var NOTES = [], uid = null, lastUid = lsGet('nt_last_uid', null), unsub = null, query = '', editingId = null, openId = null, color = 'yellow', modal = null, toastEl = null;
+    var NOTES = [], uid = null, lastUid = lsGet('nt_last_uid', null), unsub = null, query = '', editingId = null, openId = null, modal = null, toastEl = null;
     var FIELDS = ['jobType', 'title', 'company', 'date', 'assets', 'transport', 'team', 'contact', 'siteName', 'siteLink', 'text', 'color', 'createdAt', 'updatedAt'], TEAMS = ['Dammam Team', 'Riyadh Team', 'Jeddah Team'], transport = '', team = '', jobType = '', JOBTYPES = ['Mobilisation', 'Demobilization'];
-    var COLORS = { yellow: ['#fff6d6', '#f0c24b'], blue: ['#e4efff', '#5b9bff'], green: ['#e1f7ea', '#3fbf7f'], pink: ['#ffe4ee', '#ef6f9b'], purple: ['#eee6ff', '#9a7bf0'], gray: ['#eef1f6', '#98a3b8'] };
+    var COLORS = { yellow: ['#fff6d6', '#f0c24b'], blue: ['#e4efff', '#5b9bff'], green: ['#e1f7ea', '#3fbf7f'], pink: ['#ffe4ee', '#ef6f9b'], orange: ['#ffe9d6', '#e8590c'], purple: ['#eee6ff', '#9a7bf0'], gray: ['#eef1f6', '#98a3b8'] };
     var ICON = {
         chev: '<svg class="nt-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
         edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.500 3.500a2.100 2.100 0 013 3L7 19l-4 1 1-4z"/></svg>',
@@ -14359,6 +14370,7 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
             });
         });
     }
+    function cardColor(n, p) { var k = kindOf(n, p); return k === 'dem' ? COLORS.orange : k === 'mob' ? COLORS.green : (COLORS[n.color] || COLORS.yellow); }
     function kindOf(n, p) {
         var t = String(n.jobType || '') || String((p && p.head) || n.title || '');
         if (/de-?\s?mobili[sz]/i.test(t)) return 'dem';
@@ -14391,7 +14403,7 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
             return;
         }
         $('notes-list').innerHTML = list.map(function (n) {
-            var c = COLORS[n.color] || COLORS.yellow, p = split(n), d = hasNew(n) ? kv(n, p) : (p.body ? '<p class="nt-text">' + esc(p.body) + '</p>' : '');
+            var p = split(n), c = cardColor(n, p), d = hasNew(n) ? kv(n, p) : (p.body ? '<p class="nt-text">' + esc(p.body) + '</p>' : '');
             return '<article class="nt-card' + (n.id === openId ? ' open' : '') + '" data-id="' + esc(n.id) + '" style="--nt-bg:' + c[0] + ';--nt-ac:' + c[1] + '">' +
                 '<button type="button" class="nt-row" data-act="toggle"><span class="nt-ti">' + esc(p.head) + '</span><span class="nt-dt">' + esc(when(n)) + '</span>' + ICON.chev + '</button>' +
                 '<div class="nt-more-wrap"><div class="nt-more-in"><div class="nt-more-pad">' + d +
@@ -14407,30 +14419,58 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
         modal = document.createElement('div'); modal.className = 'nt-modal'; modal.id = 'nt-modal';
         modal.innerHTML = '<div class="nt-sheet" role="dialog" aria-modal="true"><div class="nt-sheet-head"><h3 id="nt-modal-title">New job</h3><button type="button" class="nt-x" data-m="close" aria-label="Close">\u00d7</button></div>' +
             f('JOB TYPE', '<div class="nt-seg" id="nt-jobtype">' + JOBTYPES.map(function (t) { return '<button type="button" data-j="' + t + '">' + t + '</button>'; }).join('') + '</div>') +
-            f('COMPANY NAME', '<input type="text" id="nt-f-company" placeholder="Company name" maxlength="120" autocomplete="off">') +
-            f('DATE', '<input type="date" id="nt-f-date">') +
-            f('ASSET IDS', '<textarea id="nt-f-assets" class="nt-ta" placeholder="Paste asset IDs here (one per line)" spellcheck="false"></textarea>') +
+            f('COMPANY NAME', '<div class="nt-co"><input type="text" id="nt-f-company" placeholder="Start typing to search\u2026" maxlength="120" autocomplete="off" autocapitalize="words"><div class="nt-co-drop" id="nt-co-drop"></div></div>') +
+            f('SITE NAME', '<input type="text" id="nt-f-site" placeholder="Site name" maxlength="160" autocomplete="off">') +
+            '<div class="nt-row2"><div>' + f('CONTACT NUMBER', '<input type="tel" id="nt-f-contact" placeholder="+966 5X XXX XXXX" autocomplete="off">') + '</div><div>' + f('DATE', '<input type="date" id="nt-f-date">') + '</div></div>' +
+            f('ASSET IDS', '<textarea id="nt-f-assets" class="nt-ta" rows="2" placeholder="Paste asset IDs (one per line)" spellcheck="false"></textarea>') +
             f('TRANSPORT', '<div class="nt-seg" id="nt-transport"><button type="button" data-t="Customer Scope">Customer Scope</button><button type="button" data-t="Sudhir Scope">Sudhir Scope</button></div>') +
             '<div id="nt-team-wrap" style="display:none">' + f('ASSIGN TO TEAM', '<div class="nt-seg" id="nt-team">' + TEAMS.map(function (t) { return '<button type="button" data-tm="' + t + '">' + t + '</button>'; }).join('') + '</div>') + '</div>' +
-            f('CONTACT NUMBER', '<input type="tel" id="nt-f-contact" placeholder="e.g. +966 5X XXX XXXX" autocomplete="off">') +
-            f('SITE NAME', '<input type="text" id="nt-f-site" placeholder="Site name" maxlength="160" autocomplete="off">') +
+            '<details class="nt-more" id="nt-more"><summary>More (location link, remarks)</summary>' +
             f('SITE LOCATION LINK', '<input type="url" id="nt-f-link" placeholder="Paste site location link" autocomplete="off" autocapitalize="off" spellcheck="false">') +
-            f('REMARKS (OPTIONAL)', '<textarea id="nt-f-text" class="nt-ta" placeholder="Any extra details\u2026"></textarea>') +
-            '<label class="nt-lab">COLOUR</label><div class="nt-colors" id="nt-colors">' + Object.keys(COLORS).map(function (k) { return '<span class="nt-dot" data-c="' + k + '" style="background:' + COLORS[k][1] + '"></span>'; }).join('') + '</div>' +
+            f('REMARKS', '<textarea id="nt-f-text" class="nt-ta" placeholder="Any extra details\u2026"></textarea>') + '</details>' +
             '<div class="nt-sheet-foot"><button type="button" class="nt-btn ghost" data-m="close">Cancel</button><button type="button" class="nt-btn primary" data-m="save">Save job</button></div></div>';
         document.body.appendChild(modal);
+        bindCompany();
         modal.addEventListener('click', function (e) {
             if (e.target === modal) { closeModal(); return; }
-            var t = e.target.closest('[data-m],[data-c],[data-t],[data-tm],[data-j]'); if (!t) return;
+            var t = e.target.closest('[data-m],[data-t],[data-tm],[data-j]'); if (!t) return;
             if (t.dataset.m === 'close') closeModal();
             else if (t.dataset.m === 'save') save();
-            else if (t.dataset.c) { color = t.dataset.c; paintDots(); }
             else if (t.dataset.t) { transport = t.dataset.t; if (transport !== 'Sudhir Scope') team = ''; paintSeg(); }
             else if (t.dataset.tm) { team = t.dataset.tm; paintSeg(); }
             else if (t.dataset.j) { jobType = t.dataset.j; paintSeg(); }
         });
     }
-    function paintDots() { [].forEach.call(document.querySelectorAll('#nt-colors .nt-dot'), function (d) { d.classList.toggle('on', d.dataset.c === color); }); }
+    function bindCompany() {
+        var inp = $('nt-f-company'), drop = $('nt-co-drop'), res = [], act = -1;
+        function hide() { drop.classList.remove('show'); act = -1; }
+        function show() {
+            var q = inp.value.trim().toLowerCase(); if (!q) { hide(); return; }
+            var list = (typeof getCustomerList === 'function' && getCustomerList()) || [], st = [], has = [];
+            for (var i = 0; i < list.length && st.length + has.length < 200; i++) {
+                var n = String(list[i]), l = n.toLowerCase();
+                if (l.indexOf(q) === 0) st.push(n); else if (l.indexOf(q) > 0) has.push(n);
+            }
+            res = st.concat(has).slice(0, 30);
+            if (!res.length || (res.length === 1 && res[0] === inp.value.trim())) { hide(); return; }
+            drop.innerHTML = res.map(function (n, i) { return '<div data-i="' + i + '">' + esc(n) + '</div>'; }).join('');
+            drop.classList.add('show'); act = -1;
+        }
+        function pick(i) { inp.value = res[i]; hide(); $('nt-f-site').focus(); }
+        inp.addEventListener('input', show);
+        inp.addEventListener('blur', function () { setTimeout(hide, 200); });
+        inp.addEventListener('keydown', function (e) {
+            var items = drop.querySelectorAll('div'), open = drop.classList.contains('show') && items.length;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                if (!open) return; e.preventDefault();
+                act = (act + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                [].forEach.call(items, function (d, i) { d.classList.toggle('act', i === act); });
+                items[act].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter') { e.preventDefault(); if (open && act >= 0) pick(act); else { hide(); $('nt-f-site').focus(); } }
+            else if (e.key === 'Escape' && open) { e.stopPropagation(); hide(); }
+        });
+        drop.addEventListener('pointerdown', function (e) { var d = e.target.closest('div[data-i]'); if (d) { e.preventDefault(); pick(+d.dataset.i); } });
+    }
     function paintSeg() {
         [].forEach.call(document.querySelectorAll('#nt-jobtype button'), function (b) { b.classList.toggle('on', b.dataset.j === jobType); });
         [].forEach.call(document.querySelectorAll('#nt-transport button'), function (b) { b.classList.toggle('on', b.dataset.t === transport); });
@@ -14443,7 +14483,7 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
         if (!uid) { toast('Please sign in first'); return; }
         buildModal();
         var n = id ? NOTES.filter(function (x) { return x.id === id; })[0] : null;
-        editingId = n ? n.id : null; color = (n && n.color) || 'yellow';
+        editingId = n ? n.id : null;
         transport = (n && n.transport) || ''; team = (n && n.team) || ''; jobType = (n && n.jobType) || '';
         $('nt-modal-title').textContent = n ? 'Edit job' : 'New job';
         $('nt-f-company').value = n ? (n.company || n.title || '') : '';
@@ -14453,8 +14493,8 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
         $('nt-f-site').value = n ? (n.siteName || '') : '';
         $('nt-f-link').value = n ? (n.siteLink || '') : '';
         $('nt-f-text').value = n ? (n.text || '') : '';
-        paintDots(); paintSeg(); modal.classList.add('show');
-        setTimeout(function () { $('nt-f-company').focus(); }, 60);
+        paintSeg(); $('nt-more').open = !!(n && (n.siteLink || n.text)); modal.classList.add('show');
+        if (!n) setTimeout(function () { $('nt-f-company').focus(); }, 60);
     };
     function save() {
         function v(id) { return $(id).value.trim(); }
@@ -14462,7 +14502,7 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
         var company = v('nt-f-company');
         if (!company) { toast('Enter the company name'); return; }
         if (transport === 'Sudhir Scope' && !team) { toast('Select the Sudhir team'); return; }
-        var now = Date.now(), data = { jobType: jobType, title: company, company: company, date: v('nt-f-date'), assets: v('nt-f-assets'), transport: transport, team: transport === 'Sudhir Scope' ? team : '', contact: v('nt-f-contact'), siteName: v('nt-f-site'), siteLink: v('nt-f-link'), text: v('nt-f-text'), color: color, updatedAt: now }, ref;
+        var now = Date.now(), data = { jobType: jobType, title: company, company: company, date: v('nt-f-date'), assets: v('nt-f-assets'), transport: transport, team: transport === 'Sudhir Scope' ? team : '', contact: v('nt-f-contact'), siteName: v('nt-f-site'), siteLink: v('nt-f-link'), text: v('nt-f-text'), updatedAt: now }, ref;
         if (editingId) { openId = editingId; ref = col().doc(editingId).set(data, { merge: true }); }
         else { data.createdAt = now; ref = col().add(data); }
         ref.catch(function (e) { console.error(e); toast('\u26a0 Could not save (' + (e && e.code || 'error') + ')'); });
