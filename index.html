@@ -14450,10 +14450,8 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
             '<div id="nt-v-job" style="display:none"><div class="nt-sheet-head">' + back() + '<h3 id="nt-job-title" class="nt-ttl">Mobilisation</h3><input type="date" id="nt-f-date" class="nt-hdate" aria-label="Date"></div>' +
             f('COMPANY NAME', '<div class="nt-co"><input type="text" id="nt-f-company" placeholder="Start typing to search\u2026" maxlength="120" autocomplete="off" autocapitalize="words"><div class="nt-co-drop" id="nt-co-drop"></div></div>') +
             f('TRANSPORT SCOPE', '<div class="nt-seg" id="nt-transport"><button type="button" data-t="Customer Scope">Customer Scope</button><button type="button" data-t="Sudhir Scope">Sudhir Scope</button></div>') +
-            '<div class="nt-sud" style="display:none">' + f('YARD', '<div class="nt-seg" id="nt-team">' + TEAMS.map(function (t) { return '<button type="button" data-tm="' + t + '">' + t.replace(/ Team$/, '') + '</button>'; }).join('') + '</div>') + '</div>' +
-            '<div class="nt-after" style="display:none">' + f('ASSET IDS', '<textarea id="nt-f-assets" class="nt-ta" rows="2" placeholder="Paste asset IDs (one per line)" spellcheck="false"></textarea>') + f('CONTACT NUMBER', '<input type="tel" id="nt-f-contact" placeholder="+966 5X XXX XXXX" autocomplete="off">') + '</div>' +
-            '<div class="nt-sud" style="display:none">' + f('SITE CONTACT NUMBER', '<input type="tel" id="nt-f-sitecontact" placeholder="+966 5X XXX XXXX" autocomplete="off">') + f('SITE LOCATION', '<input type="text" id="nt-f-site" placeholder="Site name or area" maxlength="160" autocomplete="off">') + f('LOCATION MAP LINK', '<input type="url" id="nt-f-link" placeholder="Paste Google Maps link" autocomplete="off" autocapitalize="off" spellcheck="false">') + '</div>' +
-            '<div class="nt-after" style="display:none">' + f('REMARKS', '<textarea id="nt-f-text" class="nt-ta" rows="2" placeholder="Any extra details\u2026"></textarea>') + '</div>' +
+            f('ASSET IDS', '<textarea id="nt-f-assets" class="nt-ta" rows="2" placeholder="Paste asset IDs (one per line)" spellcheck="false"></textarea>') +
+            f('CONTACT NUMBER', '<input type="tel" id="nt-f-contact" placeholder="+966 5X XXX XXXX" autocomplete="off">') +
             ft('Save job') + '</div>' +
             '<div id="nt-v-rem" style="display:none"><div class="nt-sheet-head">' + back() + '<h3 class="nt-ttl rem">Reminder</h3><input type="date" id="nt-r-date" class="nt-hdate" aria-label="Date"></div>' +
             '<textarea id="nt-r-text" class="nt-ta" rows="7" style="min-height:160px" placeholder="Type or paste your reminder"></textarea>' + ft('Save reminder') + '</div>' +
@@ -14517,8 +14515,6 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
     function paintSeg() {
         [].forEach.call(document.querySelectorAll('#nt-transport button'), function (b) { b.classList.toggle('on', b.dataset.t === transport); });
         [].forEach.call(document.querySelectorAll('#nt-team button'), function (b) { b.classList.toggle('on', b.dataset.tm === team); });
-        [].forEach.call(modal.querySelectorAll('.nt-after'), function (e) { e.style.display = transport ? '' : 'none'; });
-        [].forEach.call(modal.querySelectorAll('.nt-sud'), function (e) { e.style.display = transport === 'Sudhir Scope' ? '' : 'none'; });
     }
     function closeModal() { if (modal) modal.classList.remove('show'); editingId = null; }
     function todayISO() { var d = new Date(), z = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
@@ -14531,8 +14527,7 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
         function set(k, v) { $(k).value = v || ''; }
         var isJob = jobType === 'Mobilisation' || jobType === 'Demobilization';
         set('nt-f-company', n && isJob ? (n.company || n.title) : ''); set('nt-f-date', n && n.date ? n.date : todayISO());
-        set('nt-f-assets', n && n.assets); set('nt-f-contact', n && n.contact); set('nt-f-sitecontact', n && n.siteContact);
-        set('nt-f-site', n && n.siteName); set('nt-f-link', n && n.siteLink); set('nt-f-text', n && isJob ? n.text : '');
+        set('nt-f-assets', n && n.assets); set('nt-f-contact', n && n.contact);
         set('nt-r-date', n && n.date ? n.date : todayISO());
         set('nt-r-text', n && !isJob ? [n.title, n.text].filter(Boolean).join('\n') : '');
         paintSeg();
@@ -14550,12 +14545,11 @@ sxPhotoInit('photo-search', 'photo-suggest', 'photo-results', 'photo-go', true);
             data = { jobType: 'Reminder', title: '', company: '', date: v('nt-r-date'), assets: '', transport: '', team: '', contact: '', siteContact: '', siteName: '', siteLink: '', text: txt, updatedAt: now };
             msg = 'Reminder saved';
         } else {
-            var company = v('nt-f-company'), sud = transport === 'Sudhir Scope';
+            var company = v('nt-f-company');
             if (!jobType) { toast('Choose a job type'); return; }
             if (!company) { toast('Enter the company name'); return; }
             if (!transport) { toast('Select the transport scope'); return; }
-            if (sud && !team) { toast('Select the yard'); return; }
-            data = { jobType: jobType, title: company, company: company, date: v('nt-f-date'), assets: v('nt-f-assets'), transport: transport, team: sud ? team : '', contact: v('nt-f-contact'), siteContact: sud ? v('nt-f-sitecontact') : '', siteName: sud ? v('nt-f-site') : '', siteLink: sud ? v('nt-f-link') : '', text: v('nt-f-text'), updatedAt: now };
+            data = { jobType: jobType, title: company, company: company, date: v('nt-f-date'), assets: v('nt-f-assets'), transport: transport, contact: v('nt-f-contact'), updatedAt: now };
         }
         if (editingId) { openId = editingId; ref = col().doc(editingId).set(data, { merge: true }); }
         else { data.createdAt = now; ref = col().add(data); }
